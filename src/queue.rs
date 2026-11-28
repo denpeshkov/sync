@@ -8,7 +8,7 @@ use crossbeam::utils::{Backoff, CachePadded};
 pub struct Queue<T> {
     /// Dummy node, whose successor is the front of the queue.
     head: CachePadded<Atomic<Node<T>>>,
-    /// Last node, or the one before it while an `enqueue`is in progress.
+    /// Last node, or the one before it while an `enqueue` is in progress.
     /// Never behind `head`.
     tail: CachePadded<Atomic<Node<T>>>,
 }
