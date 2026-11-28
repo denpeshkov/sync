@@ -1,9 +1,9 @@
 use std::ptr;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-/// A concurrent set backed by a linked list with fine-grained lock-coupling.
+/// A linked list with fine-grained lock-coupling.
 #[derive(Debug)]
-pub struct Set<T> {
+pub struct LinkedList<T> {
     head: Mutex<*mut Node<T>>,
 }
 
@@ -22,8 +22,8 @@ impl<T> Node<T> {
     }
 }
 
-impl<T> Set<T> {
-    /// Creates a new empty set.
+impl<T> LinkedList<T> {
+    /// Creates a new empty list.
     pub fn new() -> Self {
         Self {
             head: Mutex::new(ptr::null_mut()),
@@ -31,8 +31,8 @@ impl<T> Set<T> {
     }
 }
 
-impl<T: Ord> Set<T> {
-    /// Returns `true` iff the set contains the value.
+impl<T: Ord> LinkedList<T> {
+    /// Returns `true` iff the list contains the value.
     pub fn contains(&self, value: &T) -> bool {
         let prev_next = self.find(value);
         let curr = *prev_next;
@@ -40,7 +40,7 @@ impl<T: Ord> Set<T> {
         !curr.is_null() && unsafe { (*curr).value.eq(value) }
     }
 
-    /// Adds the value to the set.
+    /// Adds the value to the list.
     /// Returns whether the value was newly inserted.
     pub fn insert(&self, value: T) -> bool {
         let mut prev_next = self.find(&value);
@@ -53,8 +53,8 @@ impl<T: Ord> Set<T> {
         true
     }
 
-    /// Removes the value from the set.
-    /// Returns whether the value was present in the set.
+    /// Removes the value from the list.
+    /// Returns whether the value was present in the list.
     pub fn remove(&self, value: &T) -> bool {
         let mut prev_next = self.find(value);
         let curr = *prev_next;
@@ -91,25 +91,25 @@ impl<T: Ord> Set<T> {
     }
 }
 
-impl<T> Default for Set<T> {
+impl<T> Default for LinkedList<T> {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl<T> Drop for Set<T> {
+impl<T> Drop for LinkedList<T> {
     fn drop(&mut self) {
         // We have exclusive access, so the pointers are read without locking. A poisoned lock
         // still guards a well-formed list, and dropping must not panic.
         let mut curr = *self.head.get_mut().unwrap_or_else(PoisonError::into_inner);
         while !curr.is_null() {
             // SAFETY: Every node reachable from the head was allocated by `Node::new` and is
-            // owned by the set, since unlinked nodes are freed on removal.
+            // owned by the list, since unlinked nodes are freed on removal.
             let mut node = unsafe { Box::from_raw(curr) };
             curr = *node.next.get_mut().unwrap_or_else(PoisonError::into_inner);
         }
     }
 }
 
-unsafe impl<T: Send> Send for Set<T> {}
-unsafe impl<T: Send> Sync for Set<T> {}
+unsafe impl<T: Send> Send for LinkedList<T> {}
+unsafe impl<T: Send> Sync for LinkedList<T> {}

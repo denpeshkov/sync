@@ -2,7 +2,7 @@
 pub mod condvar;
 #[cfg(target_os = "linux")]
 pub mod futex;
-pub mod linked_list_set;
+pub mod lock_coupled_list;
 #[cfg(target_os = "linux")]
 pub mod mutex;
 pub mod queue;

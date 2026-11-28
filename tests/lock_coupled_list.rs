@@ -5,7 +5,7 @@ use std::thread;
 
 use rand::distr::StandardUniform;
 use rand::prelude::*;
-use sync::linked_list_set::Set;
+use sync::lock_coupled_list::LinkedList;
 
 /// Number of threads used by the concurrent tests.
 const THREADS: usize = if cfg!(miri) { 4 } else { 16 };
@@ -18,7 +18,7 @@ const SEQUENTIAL_STEPS: usize = if cfg!(miri) { 128 } else { 4096 };
 
 #[test]
 fn basic() {
-    let set = Set::new();
+    let set = LinkedList::new();
     assert!(set.insert(1));
     assert!(set.insert(2));
     assert!(set.insert(3));
@@ -55,7 +55,7 @@ fn stress_sequential() {
     }
 
     let mut rng = rand::rng();
-    let set: Set<usize> = Set::new();
+    let set: LinkedList<usize> = LinkedList::new();
     let mut reference = HashSet::new();
 
     for _ in 0..SEQUENTIAL_STEPS {
@@ -93,7 +93,7 @@ fn stress_sequential() {
 /// leaves it to Miri and the sanitizers to catch data races, leaks and undefined behavior.
 #[test]
 fn stress_concurrent() {
-    let set: Set<usize> = Set::new();
+    let set: LinkedList<usize> = LinkedList::new();
     thread::scope(|s| {
         for _ in 0..THREADS {
             let _ = s.spawn(|| {
@@ -127,7 +127,7 @@ fn log_concurrent() {
         Remove(u8, bool),
     }
 
-    let set = Set::new();
+    let set = LinkedList::new();
 
     let logs = thread::scope(|s| {
         let handles = (0..THREADS)
